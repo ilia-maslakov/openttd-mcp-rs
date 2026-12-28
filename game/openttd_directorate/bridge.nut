@@ -254,6 +254,12 @@ class DirectorateM4Bridge {
 			rank_routes = D4_RankRoutes,
 			find_routes = D4_FindRoutes,
 			estimate_route = D4_EstimateRouteCommand,
+			get_orders = D4_GetOrders,
+			set_orders = D4_SetOrders,
+			map_area = D4_MapArea,
+			tile_info = D4_TileInfo,
+			list_stations = D4_ListStations,
+			signal_track = D4_SignalTrack,
 		};
 		if (payload.command in fleet_commands) return fleet_commands[payload.command](payload.company_id, D4_Has(payload, "params") && D4_IsTable(payload.params) ? payload.params : {});
 		return { ok = false, error = D4_Error("unknown_command", payload.command) };

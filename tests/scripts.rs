@@ -123,7 +123,7 @@ fn the_scripts_keep_clear_of_traps_in_the_language() {
 
 #[test]
 fn reports_never_change_the_game() {
-    for file in ["fleet_report.nut", "route_finder.nut", "subsidies.nut"] {
+    for file in ["fleet_report.nut", "route_finder.nut", "subsidies.nut", "map_report.nut"] {
         let code = bare(&script(file));
         for change in ["Build", "Remove", "Sell", "Clone", "StartStop", "Send", "Demolish", "SetLoan", "Append", "SkipTo"] {
             assert!(!code.contains(&format!(".{change}")), "{file}: {change}");

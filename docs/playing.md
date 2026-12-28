@@ -6,7 +6,7 @@ What an agent should know before it builds. Most of it was learned the hard way.
 
 - A tile is `x`, `y`. On the screen x grows to the lower left and y to the lower right.
 - A station has an id, and so has a vehicle. A vehicle that is renewed or replaced gets a new id: look it up again by its `launch_id` before you use it.
-- The person may be playing in the same game. Look at what is there now before you act on what you saw earlier.
+- The person may be playing in the same game. `map_area`, `tile_info`, and `list_stations` show what is there now: look before you act on what you saw earlier.
 
 ## Before you act
 
@@ -20,13 +20,14 @@ What an agent should know before it builds. Most of it was learned the hard way.
 
 - `find_routes` proposes routes, `rank_routes` and `rank_vehicles` show what earns and what does not.
 - Distance pays. Buses do best at about 70 to 120 tiles, planes at 200 and more. Look at `road_distance` in the answer: a detour of many times the straight line loses money.
+- Vehicles bought together share their orders. `set_orders` with `only_this: true` moves one of them to a better route and leaves the others alone.
 - A train that waits for a full load blocks its platform. Turn that off with `set_full_load` where trains queue.
 - A place served often gives more cargo. Many people waiting at a stop means that it needs more vehicles, or longer routes.
 
 ## Track
 
 - Give each direction its own track and make it one-way with signals. One track for both directions works for a train or two and then jams.
-- `place_signal` with `one_way: true` every 6 to 10 tiles. A long stretch without signals is reserved whole by one train, and everyone else waits.
+- `signal_track` puts one-way signals along a whole track, `place_signal` a single one: every 6 to 10 tiles. A long stretch without signals is reserved whole by one train, and everyone else waits.
 - Trains should wait before a junction, not on it. Put the last signal before a junction or crossing, and the next one behind it at least a train length further on.
 - Never place a signal so that a waiting train blocks the exit of a station.
 - No links between tracks of opposite directions, except where trains turn round on purpose.
