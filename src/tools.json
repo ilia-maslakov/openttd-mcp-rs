@@ -1,0 +1,361 @@
+[
+  {
+    "name": "observe",
+    "description": "Read the state of the map, a company, the plans, the routes, or the economy.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "map",
+            "company",
+            "plans",
+            "routes",
+            "economy"
+          ]
+        },
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "route_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256,
+          "default": 64
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "plan",
+    "description": "Create a route plan from an intent and constraints, or advance an existing plan. The planner picks sites and tiles itself.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "intent": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/properties/intent/additionalProperties"
+                },
+                "maxItems": 128
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/properties/intent/additionalProperties"
+                }
+              }
+            ]
+          }
+        },
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/properties/policy/additionalProperties"
+                },
+                "maxItems": 128
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/properties/policy/additionalProperties"
+                }
+              }
+            ]
+          },
+          "default": {}
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "intent",
+        "company_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "apply",
+    "description": "Check, build, or take back the construction program of a plan. Repeating an operation_id never builds twice.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "preflight",
+            "commit",
+            "rollback"
+          ]
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9_.:-]+$"
+        },
+        "target_operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9_.:-]+$"
+        },
+        "reserve": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        }
+      },
+      "required": [
+        "company_id",
+        "plan_id",
+        "revision",
+        "phase",
+        "operation_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "commission",
+    "description": "Buy and start the first vehicle of a route that apply has built.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "route_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "cargo_label": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8
+        }
+      },
+      "required": [
+        "company_id",
+        "plan_id",
+        "route_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "verify",
+    "description": "Check one route, plan, or operation: whether it is connected, runs, or earns money.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "route_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9_.:-]+$"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "topology",
+            "commissioning",
+            "economic"
+          ]
+        }
+      },
+      "required": [
+        "company_id",
+        "level"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "execute",
+    "description": "Run one game command, such as launch_trucks, lay_track, build_station, train_status, rank_routes, or find_routes. docs/gamescript-api.md lists all commands and their params. Commands that build or buy take dry_run, and most only check unless it is false.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/properties/params/additionalProperties"
+                },
+                "maxItems": 128
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/properties/params/additionalProperties"
+                }
+              }
+            ]
+          },
+          "default": {}
+        }
+      },
+      "required": [
+        "command",
+        "company_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "chat",
+    "description": "Send a chat message to the players. The game never confirms it, so the result is always marked as not ok.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "rcon",
+    "description": "Run a console command of the game server, such as getdate, save NAME, or pause. This is server administration: use it with care.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
