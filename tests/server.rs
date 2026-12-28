@@ -141,6 +141,7 @@ fn the_reason_of_a_refusal_stays_visible() {
         let (id, message) = request(&packet);
         let answer = match message["payload"]["command"].as_str().unwrap() {
             "refused" => json!({ "ok": false, "payload": { "at": 5 }, "error": { "code": "no_road" } }),
+            "launch_bus" => json!({ "ok": false, "payload": {}, "error": { "code": "unknown_command" } }),
             "commission_route" => json!({ "ok": true, "payload": { "vehicle": 7 } }),
             _ => json!({ "surprise": 1 }),
         };
@@ -156,6 +157,8 @@ fn the_reason_of_a_refusal_stays_visible() {
     assert_eq!(answer["payload"], json!({ "at": 5, "error": { "code": "no_road" } }));
     let (is_error, answer) = call("execute", json!({ "command": "odd", "company_id": 0 }));
     assert!(is_error && answer["payload"]["error"] == "invalid_gamescript_response");
+    let (_, answer) = call("execute", json!({ "command": "launch_bus", "company_id": 0 }));
+    assert!(answer["payload"]["hint"].as_str().unwrap().contains("launch_buses"), "{answer}");
     let (is_error, answer) = call("commission", json!({ "company_id": 0, "plan_id": "p", "route_id": "r" }));
     assert!(!is_error);
     assert_eq!(answer["payload"], json!({ "commissioned": true, "request": { "company_id": 0, "plan_id": "p", "route_id": "r" }, "response": { "vehicle": 7 } }));
@@ -205,9 +208,10 @@ fn an_mcp_session() {
     assert_eq!(answers.len(), 8, "a notification gets no answer: {answers:?}");
     let by_id = |id: i32| answers.iter().find(|answer| answer["id"] == id).unwrap();
     assert_eq!(by_id(1)["result"]["protocolVersion"], "2025-06-18");
+    assert!(by_id(1)["result"]["instructions"].as_str().unwrap().contains("help"));
     assert_eq!(by_id(7)["result"]["protocolVersion"], "2025-11-25");
     let names: Vec<_> = by_id(2)["result"]["tools"].as_array().unwrap().iter().map(|tool| tool["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["observe", "plan", "apply", "commission", "verify", "execute", "chat", "rcon"]);
+    assert_eq!(names, ["help", "observe", "plan", "apply", "commission", "verify", "execute", "chat", "rcon"]);
     assert_eq!(by_id(3)["result"]["isError"], false);
     assert_eq!(by_id(4)["result"]["isError"], true);
     assert_eq!(by_id(5)["error"]["code"], -32601);

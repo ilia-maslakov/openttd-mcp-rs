@@ -7,6 +7,7 @@ use std::thread;
 use serde_json::{json, Value};
 
 use crate::client::Client;
+use crate::help;
 use crate::tools;
 
 const MAX_MESSAGE_BYTES: u64 = 1 << 20;
@@ -83,6 +84,7 @@ fn answer(id: Value, method: &str, params: &Value) -> Value {
                 json!({
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
+                    "instructions": help::INSTRUCTIONS,
                     "serverInfo": { "name": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION") },
                 }),
             )

@@ -4,6 +4,7 @@
  */
 D4_ROAD_MAX_SEARCH <- 6000;
 D4_ROAD_MAX_TILES <- 400;
+D4_ROAD_JOIN_TRIES <- 20;
 
 /* Straight pieces are built whole, because half a road tile cannot lie on a slope. */
 function D4_RoadSegments(points) {
@@ -274,8 +275,16 @@ function D4_BuildRoadDepot(company_id, params) {
 	if (request.dry_run) return { ok = true, payload = payload };
 	if (!D4_EnsureCompanyFunds(company_id, cost * 3)) return D4_TruckFail("insufficient_funds", cost.tostring());
 	if (!GSRoad.BuildRoadDepot(tile, front)) return D4_TruckFail("depot_build_failed", GSError.GetLastErrorString());
-	if (!GSRoad.BuildRoad(tile, front) && GSError.GetLastError() != GSError.ERR_ALREADY_BUILT) {
-		local reason = GSError.GetLastErrorString();
+	/* On a busy road a vehicle is often in the way, but not for long. */
+	local joined = false;
+	local reason = "";
+	for (local tries = 0; tries < D4_ROAD_JOIN_TRIES && !joined; tries++) {
+		if (tries > 0) GSController.Sleep(10);
+		joined = GSRoad.BuildRoad(tile, front) || GSError.GetLastError() == GSError.ERR_ALREADY_BUILT;
+		if (!joined) reason = GSError.GetLastErrorString();
+		if (!joined && GSError.GetLastError() != GSError.ERR_VEHICLE_IN_THE_WAY) break;
+	}
+	if (!joined) {
 		GSRoad.RemoveRoadDepot(tile);
 		return D4_TruckFail("depot_not_connected", reason);
 	}

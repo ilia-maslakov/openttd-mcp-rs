@@ -1,4 +1,5 @@
-//! Settings come from the environment, or from a file given with `--env-file`.
+//! Settings come from the environment, from a file given with `--env-file`, or, for the port
+//! and the password, from the settings of the game itself.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -68,7 +69,7 @@ impl Config {
             password: text("OPENTTD_ADMIN_PASSWORD", ""),
             name: text("OPENTTD_ADMIN_NAME", "openttd-mcp-rs"),
             version: text("OPENTTD_ADMIN_VERSION", env!("CARGO_PKG_VERSION")),
-            request_timeout: millis("OPENTTD_REQUEST_TIMEOUT_MS", 15_000, 100, 600_000)?,
+            request_timeout: millis("OPENTTD_REQUEST_TIMEOUT_MS", 50_000, 100, 600_000)?,
             connect_timeout: millis("OPENTTD_CONNECT_TIMEOUT_MS", 10_000, 100, 120_000)?,
             ping_interval: Duration::from_millis(ping),
             max_packet: number("OPENTTD_MAX_PACKET_BYTES", 1460, 128, 32_767)? as usize,
@@ -113,7 +114,7 @@ mod tests {
     fn defaults_and_overrides() {
         let config = config("# game\nOPENTTD_ADMIN_PORT=4000\nexport OPENTTD_ADMIN_NAME=\"My agent\"\nOPENTTD_ADMIN_HOST=\n").unwrap();
         assert_eq!((config.host.as_str(), config.port, config.name.as_str()), ("127.0.0.1", 4000, "My agent"));
-        assert_eq!(config.request_timeout, Duration::from_secs(15));
+        assert_eq!(config.request_timeout, Duration::from_secs(50));
     }
 
     #[test]

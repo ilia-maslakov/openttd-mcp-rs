@@ -6,6 +6,7 @@ use serde_json::{json, Map, Value};
 
 use crate::client::Client;
 use crate::error::{Error, Result};
+use crate::help;
 
 const MAX_RESULT_BYTES: usize = 1 << 20;
 
@@ -28,8 +29,23 @@ pub struct Outcome {
 /// Runs a tool. An error means that the call itself was wrong or did not reach the game.
 pub fn call(client: &Client, name: &str, arguments: Value) -> Result<Outcome> {
     let input = check_input(name, arguments)?;
+    if name == "help" {
+        let topic = input["topic"].as_str();
+        return match help::answer(topic) {
+            Some(text) => Ok(Outcome { text, is_error: false }),
+            None => Err(Error::new("unknown_topic", format!("There is no command {:?}.{}", topic.unwrap_or_default(), suggestion(topic.unwrap_or_default())))),
+        };
+    }
     let answer = match name {
-        "observe" | "plan" | "apply" | "execute" => forward(client, name, input)?,
+        "observe" | "plan" | "apply" => forward(client, name, input)?,
+        "execute" => {
+            let command = text(&input, "command").to_owned();
+            let mut answer = forward(client, name, input)?;
+            if let (true, Some(fields)) = (answer.payload["error"]["code"] == "unknown_command", answer.payload.as_object_mut()) {
+                fields.insert("hint".to_owned(), Value::from(suggestion(&command).trim().to_owned()));
+            }
+            answer
+        }
         "verify" => {
             let level = input["level"].clone();
             let mut answer = forward(client, "verify", input)?;
@@ -61,6 +77,16 @@ pub fn call(client: &Client, name: &str, arguments: Value) -> Result<Outcome> {
         _ => return Err(Error::new("unknown_tool", format!("There is no tool {name:?}"))),
     };
     Ok(answer.render())
+}
+
+fn suggestion(wrong: &str) -> String {
+    let similar = help::similar(wrong);
+    let list = "Call help without a topic for the list.";
+    if similar.is_empty() {
+        format!(" {list}")
+    } else {
+        format!(" Similar ones: {}. {list}", similar.join(", "))
+    }
 }
 
 struct Answer {

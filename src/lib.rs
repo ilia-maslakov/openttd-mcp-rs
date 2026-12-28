@@ -7,5 +7,7 @@ pub mod client;
 pub mod codec;
 pub mod config;
 pub mod error;
+pub mod help;
 pub mod mcp;
+pub mod setup;
 pub mod tools;

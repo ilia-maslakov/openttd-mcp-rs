@@ -84,10 +84,22 @@ fn every_function_that_is_called_exists_once() {
 }
 
 #[test]
-fn every_command_is_documented() {
-    let docs = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/gamescript-api.md")).unwrap();
-    let missing: Vec<_> = commands().into_iter().filter(|name| !docs.contains(&format!("`{name}`"))).collect();
-    assert!(missing.is_empty(), "{missing:?}");
+fn help_knows_exactly_the_commands_of_the_script() {
+    let helped: BTreeSet<String> = openttd_mcp::help::command_names().into_iter().map(str::to_owned).collect();
+    assert_eq!(helped, commands());
+}
+
+/// A param that no script mentions is a mistake in docs/commands.md.
+#[test]
+fn documented_params_exist() {
+    let code: String = scripts().into_iter().map(|(_, source)| source).collect();
+    for name in commands() {
+        let text = openttd_mcp::help::answer(Some(&name)).unwrap();
+        let params = text.lines().next().unwrap().split_once('{').map_or("", |(_, rest)| rest.split('}').next().unwrap());
+        for param in words(params) {
+            assert!(code.contains(&format!("\"{param}\"")) || code.contains(&format!("params.{param}")) || code.contains(&format!("{param} = \"")), "{name}: {param}");
+        }
+    }
 }
 
 /// Each of these once kept the script from loading, or made it run for ever.

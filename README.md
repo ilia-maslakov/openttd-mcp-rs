@@ -2,7 +2,7 @@
 
 Let an AI agent run a transport company in [OpenTTD](https://www.openttd.org/), in the same game you play.
 
-It is an [MCP](https://modelcontextprotocol.io/) server in Rust: one program of about 640 KB that needs no runtime. The other half is a GameScript that works inside the game.
+It is an [MCP](https://modelcontextprotocol.io/) server, so Claude, Codex, and other agents can use it. It is one small program without a runtime. The other half is a GameScript that works inside the game; the program brings it along.
 
 ```text
 AI agent  <-- MCP, stdio -->  openttd-mcp  <-- admin port -->  OpenTTD + GameScript
@@ -18,37 +18,46 @@ AI agent  <-- MCP, stdio -->  openttd-mcp  <-- admin port -->  OpenTTD + GameScr
 - **Towns:** trees, level land, subsidies.
 - **Planning from an intent:** describe a railway, and the planner chooses the sites, builds it, and checks that it earns money.
 
-Commands that build, buy, or remove take `dry_run`, and most only check and tell the price unless it is `false`. Launches have an id, so a repeated call never buys twice. All 60 commands are in [docs/gamescript-api.md](docs/gamescript-api.md).
+Commands that build, buy, or remove take `dry_run`, and most only check and tell the price unless it is `false`. Launches have an id, so a repeated call never buys twice. All 60 commands are in [docs/commands.md](docs/commands.md).
+
+An agent needs no prior knowledge: the tool `help` lists the commands, explains each one, and has [a guide to playing well](docs/playing.md).
 
 ## Install
 
-You need OpenTTD (tested with 16.0) and Rust 1.75 or newer.
+You need OpenTTD; it is tested with 16.0. Start the game once, so that it has its settings.
+
+**1. Get the program.** Take the one for your system from [the releases](https://github.com/ilia-maslakov/openttd-mcp-rs/releases) and unpack it, or build it with Rust 1.75 or newer:
 
 ```sh
-git clone https://github.com/ilia-maslakov/openttd-mcp-rs
-cd openttd-mcp-rs
-cargo build --release
-cp -r game/openttd_directorate ~/.local/share/openttd/game/
-cp .env.example .env
+cargo install --git https://github.com/ilia-maslakov/openttd-mcp-rs
 ```
 
-1. In the game's settings, turn the admin port on. `admin_password` is in `secrets.cfg`, the rest is in `openttd.cfg`, both under `[network]`:
+**2. Set the game up.** Close OpenTTD, then run:
 
-   ```ini
-   admin_password = choose-a-password
-   server_admin_port = 3977
-   allow_insecure_admin_login = true
-   ```
+```sh
+openttd-mcp setup --configure
+```
 
-2. Put the same password into `.env`.
-3. In the game, choose **OpenTTD Directorate** as the game script, then start or load the game as a server: **Multiplayer**, **Start server**. A game on your own computer is fine.
-4. Add the server to your agent. For Claude Code:
+This installs the GameScript and turns the admin port on with a random password. Your old settings stay beside the new ones. Without `--configure` it only installs the script and tells what is missing.
 
-   ```sh
-   claude mcp add openttd -- "$PWD/target/release/openttd-mcp" --env-file "$PWD/.env"
-   ```
+**3. Start the game.** Choose **OpenTTD Directorate** under **Game Script Settings**, then start or load a game with **Multiplayer**, **Start server**. A game on your own computer is fine. Now `openttd-mcp check` should say that the agent can play.
 
-A saved game keeps the version of the script it was running. Load the save again after an update.
+**4. Tell your agent.** Use the full path of the program. The port and the password come from the game's settings.
+
+```sh
+claude mcp add -s user openttd -- /path/to/openttd-mcp    # Claude Code
+codex mcp add openttd -- /path/to/openttd-mcp             # Codex
+```
+
+Most other agents take this in their settings:
+
+```json
+{ "mcpServers": { "openttd": { "command": "/path/to/openttd-mcp" } } }
+```
+
+Then ask for something: "Look at my company and tell me which routes lose money", or "Connect the two largest towns by plane".
+
+After an update, run `openttd-mcp setup` again and load your saved game again: a running game keeps the script it started with.
 
 ## Safety
 

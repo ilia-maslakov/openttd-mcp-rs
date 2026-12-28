@@ -1,5 +1,19 @@
 [
   {
+    "name": "help",
+    "description": "Look up how to use this server. Without a topic: all commands of the tool execute. With the name of a command: its params and rules. With \"guide\": how to play well, worth reading before building.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "observe",
     "description": "Read the state of the map, a company, the plans, the routes, or the economy.",
     "inputSchema": {
@@ -267,7 +281,7 @@
   },
   {
     "name": "execute",
-    "description": "Run one game command, such as launch_trucks, lay_track, build_station, train_status, rank_routes, or find_routes. docs/gamescript-api.md lists all commands and their params. Commands that build or buy take dry_run, and most only check unless it is false.",
+    "description": "Run one game command, such as launch_trucks, lay_track, build_station, train_status, rank_routes, or find_routes. The tool help lists all commands and their params. Commands that build or buy take dry_run, and most only check unless it is false.",
     "inputSchema": {
       "type": "object",
       "properties": {
