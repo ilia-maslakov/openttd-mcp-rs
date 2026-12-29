@@ -22,6 +22,7 @@ What an agent should know before it builds. Most of it was learned the hard way.
 - Distance pays. Buses do best at about 70 to 120 tiles, planes at 200 and more. Look at `road_distance` in the answer: a detour of many times the straight line loses money.
 - Vehicles bought together share their orders. `set_orders` with `only_this: true` moves one of them to a better route and leaves the others alone.
 - A train that waits for a full load blocks its platform. Turn that off with `set_full_load` where trains queue.
+- `town_coverage` shows which part of a town no stop reaches, and where new bus stops pay most.
 - A place served often gives more cargo. Many people waiting at a stop means that it needs more vehicles, or longer routes.
 
 ## Track

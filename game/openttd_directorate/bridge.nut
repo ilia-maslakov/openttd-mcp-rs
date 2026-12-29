@@ -274,6 +274,7 @@ class DirectorateM4Bridge {
 			remove_depot = D4_RemoveDepot,
 			remove_bridge = D4_RemoveBridge,
 			build_rail_depot = D4_BuildRailDepot,
+			town_coverage = D4_TownCoverage,
 		};
 		if (payload.command in fleet_commands) return fleet_commands[payload.command](payload.company_id, D4_Has(payload, "params") && D4_IsTable(payload.params) ? payload.params : {});
 		return { ok = false, error = D4_Error("unknown_command", payload.command) };
