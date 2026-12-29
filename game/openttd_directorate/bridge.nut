@@ -248,6 +248,7 @@ class DirectorateM4Bridge {
 			build_tunnel = D4_BuildTunnel,
 			clone_vehicle = D4_CloneVehicles,
 			sell_vehicle = D4_SellVehicle,
+			sell_vehicles = D4_SellVehicles,
 			send_to_depot = D4_SendToDepot,
 			start_vehicles = D4_StartVehicles,
 			rank_vehicles = D4_RankVehicles,

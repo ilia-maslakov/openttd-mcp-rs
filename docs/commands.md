@@ -116,6 +116,7 @@ All only check unless `dry_run` is `false`.
 - `replace_engine` `{ vehicle_type?, from_engine, to_engine, group_id?, send_to_depot?, dry_run? }`: turns on autoreplace for one model, in the whole company or only in the group `group_id`; each vehicle is swapped when it visits a depot. Vehicles other than trains are sent there at once unless `send_to_depot` is `false`; `not_sent` lists those that found none.
 - `service_old_vehicles` `{ vehicle_type?, dry_run? }`: calls in the vehicles past their maximum age, so that the company's autorenew replaces them in the depot.
 - `sell_vehicle` `{ vehicle_id, dry_run? }`: the first call sends it to a depot, a later one sells it there.
+- `sell_vehicles` `{ group_id?, vehicle_type?, x0?, y0?, x1?, y1?, all?, dry_run? }`: sells many at once: a group with its subgroups, the vehicles whose orders call at a station inside an area, or with `all: true` the whole fleet; `vehicle_type` leaves only one type, and all that is given must hold. Vehicles can only be sold in a depot, so repeat the call until `left` is 0: each one sells those that have arrived and sends the rest. `stuck` names those that find no depot.
 - `refit_vehicle` `{ vehicle_id, cargo_label, dry_run? }`: call it twice. The first call sends the vehicle to a depot; once it has stopped there, the second refits it for the other cargo and starts it again. Its orders stay, so check that the stations handle the new cargo.
 
 ## Vehicle groups

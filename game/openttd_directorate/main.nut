@@ -37,6 +37,7 @@ require("refit.nut");
 require("land_height.nut");
 require("waterways.nut");
 require("industry_build.nut");
+require("fleet_sale.nut");
 require("bridge.nut");
 
 class OpenTTDDirectorate extends GSController {

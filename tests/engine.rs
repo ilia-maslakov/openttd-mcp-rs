@@ -120,7 +120,7 @@ fn the_game_loads_the_script_and_every_command_answers() {
     assert!(game.log().contains("Hello from Осло"), "{}", game.log());
 
     let names = commands();
-    assert!(names.len() >= 92, "{}", names.len());
+    assert!(names.len() >= 93, "{}", names.len());
     for name in &names {
         let reply = client.request("execute", json!({ "command": name, "company_id": 0, "params": {} })).unwrap_or_else(|error| panic!("{name}: {error}\n{}", game.log()));
         assert!(reply.payload["ok"].is_boolean(), "{name}: {}", reply.payload);

@@ -18,7 +18,7 @@ AI agent  <-- MCP, stdio -->  openttd-mcp  <-- admin port -->  OpenTTD + GameScr
 - **Towns and land:** which houses no stop reaches and where to put one, trees, level land, canals, new industries, subsidies.
 - **Planning from an intent:** describe a railway, and the planner chooses the sites, builds it, and checks that it earns money.
 
-Commands that build, buy, or remove take `dry_run`, and most only check and tell the price unless it is `false`. Launches have an id, so a repeated call never buys twice. All 92 commands are in [docs/commands.md](docs/commands.md).
+Commands that build, buy, or remove take `dry_run`, and most only check and tell the price unless it is `false`. Launches have an id, so a repeated call never buys twice. All 93 commands are in [docs/commands.md](docs/commands.md).
 
 Before it touches a busy line, the agent can try the change on a hidden copy of your game with the tool `try_on_copy`, and see whether the trains still get through. For this the server has to find the OpenTTD program: when `openttd` is not on the search path, set the variable `OPENTTD_BIN` to its full path.
 
