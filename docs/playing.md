@@ -37,7 +37,7 @@ What an agent should know before it builds. Most of it was learned the hard way.
 
 ## When trains stand still
 
-- Find who waits for whom: compare `train_status` twice, a few seconds apart. The first in the queue is the one that matters.
+- `find_blocked_trains` tells who waits for whom, and `caught` names a ring that never dissolves. To look yourself, compare `train_status` twice, a few seconds apart. The first in the queue is the one that matters.
 - A train at a red signal is normal for a while. Two trains that block each other are not: `reverse_train` on one of them can free both.
 - Then change the track or the signals, so that it does not happen again.
 
