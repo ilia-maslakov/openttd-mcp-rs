@@ -280,6 +280,7 @@ class DirectorateM4Bridge {
 			list_waypoints = D4_ListWaypoints,
 			build_waypoint = D4_BuildWaypoint,
 			build_rail_route = D4_BuildRailRoute,
+			refit_vehicle = D4_RefitVehicle,
 		};
 		if (payload.command in fleet_commands) return fleet_commands[payload.command](payload.company_id, D4_Has(payload, "params") && D4_IsTable(payload.params) ? payload.params : {});
 		return { ok = false, error = D4_Error("unknown_command", payload.command) };
