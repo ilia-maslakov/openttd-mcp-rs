@@ -99,9 +99,20 @@ All only check unless `dry_run` is `false`.
 - `send_to_depot` `{ vehicle_ids, stop?, dry_run? }`: calls up to 64 vehicles in for a service, or with `stop: true` to wait there.
 - `start_vehicles` `{ vehicle_ids, dry_run? }`: starts vehicles that stand still.
 - `list_engines` `{ vehicle_type? }`: the models the company uses, with their vehicles, and all models on sale. `vehicle_type` is `train` (default), `road`, `aircraft`, or `ship`.
-- `replace_engine` `{ vehicle_type?, from_engine, to_engine, send_to_depot?, dry_run? }`: turns on autoreplace for one model; each vehicle is swapped when it visits a depot. Vehicles other than trains are sent there at once unless `send_to_depot` is `false`; `not_sent` lists those that found none.
+- `replace_engine` `{ vehicle_type?, from_engine, to_engine, group_id?, send_to_depot?, dry_run? }`: turns on autoreplace for one model, in the whole company or only in the group `group_id`; each vehicle is swapped when it visits a depot. Vehicles other than trains are sent there at once unless `send_to_depot` is `false`; `not_sent` lists those that found none.
 - `service_old_vehicles` `{ vehicle_type?, dry_run? }`: calls in the vehicles past their maximum age, so that the company's autorenew replaces them in the depot.
 - `sell_vehicle` `{ vehicle_id, dry_run? }`: the first call sends it to a depot, a later one sells it there.
+
+## Vehicle groups
+
+All but `list_groups` only check unless `dry_run` is `false`. Each purchase has a group `DRCT <launch_id>`, which keeps a repeated launch from buying twice and tells the status commands which vehicles to show. Such a group cannot be renamed, so put it under a group of your own to tidy up.
+
+- `list_groups` `{ vehicle_type?, name?, parent_id?, limit?, offset? }`: groups with the number of vehicles, subgroups, and profit. `name` is a part of the name; a `parent_id` of -1 leaves only the groups at the top. At most 100 a call.
+- `create_group` `{ name, vehicle_type, parent_id?, dry_run? }`: a new group, at the top or under another one. An existing one of that name is returned instead. `vehicle_type` is `train`, `road`, `aircraft`, or `ship`.
+- `rename_group` `{ group_id, name, dry_run? }`: refused with `launch_group` for the groups of purchases.
+- `nest_groups` `{ group_ids, parent_id, dry_run? }`: puts up to 64 groups under another, or with a `parent_id` of -1 back at the top.
+- `move_to_group` `{ vehicle_ids, group_id, dry_run? }`: moves up to 64 vehicles; a `group_id` of -1 takes them out of any group. Vehicles moved out of the group of their purchase no longer appear under its `launch_id`.
+- `delete_group` `{ group_id, dry_run? }`: only an empty group without subgroups.
 
 ## Reports and estimates
 

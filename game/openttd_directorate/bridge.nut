@@ -260,6 +260,12 @@ class DirectorateM4Bridge {
 			tile_info = D4_TileInfo,
 			list_stations = D4_ListStations,
 			signal_track = D4_SignalTrack,
+			list_groups = D4_ListGroups,
+			create_group = D4_CreateGroup,
+			rename_group = D4_RenameGroup,
+			nest_groups = D4_NestGroups,
+			move_to_group = D4_MoveToGroup,
+			delete_group = D4_DeleteGroup,
 		};
 		if (payload.command in fleet_commands) return fleet_commands[payload.command](payload.company_id, D4_Has(payload, "params") && D4_IsTable(payload.params) ? payload.params : {});
 		return { ok = false, error = D4_Error("unknown_command", payload.command) };

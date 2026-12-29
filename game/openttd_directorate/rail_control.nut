@@ -167,7 +167,7 @@ function D4_ListEngines(company_id, params) {
  * passes through a depot and keeps its orders. Trains are not called in unless asked:
  * several turning round for a depot at once can block a single track. */
 function D4_ReplaceEngine(company_id, params) {
-	local request = D4_ParseRailRequest(company_id, params, { vehicle_type = "string", from_engine = "integer", to_engine = "integer", send_to_depot = "bool", dry_run = "bool" });
+	local request = D4_ParseRailRequest(company_id, params, { vehicle_type = "string", from_engine = "integer", to_engine = "integer", group_id = "integer", send_to_depot = "bool", dry_run = "bool" });
 	if (!request.ok) return request;
 	foreach (key in ["from_engine", "to_engine"]) if (!D4_Has(params, key)) return D4_TruckFail("missing_field", key);
 	local type = D4_ParseVehicleType(params);
@@ -179,9 +179,14 @@ function D4_ReplaceEngine(company_id, params) {
 	local to = params.to_engine;
 	if (from == to) return D4_TruckFail("same_engine", from.tostring());
 	if (!GSEngine.IsBuildable(to) || GSEngine.GetVehicleType(to) != type || (rail && GSEngine.IsWagon(to))) return D4_TruckFail("engine_not_buildable", to.tostring());
+	local group = GSGroup.GROUP_ALL;
+	if (D4_Has(params, "group_id")) {
+		group = params.group_id;
+		if (!GSGroup.IsValidGroup(group) || GSGroup.GetVehicleType(group) != type) return D4_TruckFail("group_not_found", group.tostring());
+	}
 	local ids = [];
 	local vehicles = GSVehicleList();
-	for (local v = vehicles.Begin(); !vehicles.IsEnd(); v = vehicles.Next()) if (GSVehicle.GetVehicleType(v) == type && GSVehicle.IsPrimaryVehicle(v) && GSVehicle.GetEngineType(v) == from) ids.append(v);
+	for (local v = vehicles.Begin(); !vehicles.IsEnd(); v = vehicles.Next()) if (GSVehicle.GetVehicleType(v) == type && GSVehicle.IsPrimaryVehicle(v) && GSVehicle.GetEngineType(v) == from && (group == GSGroup.GROUP_ALL || GSVehicle.GetGroupID(v) == group)) ids.append(v);
 	if (ids.len() == 0) return D4_TruckFail("no_vehicles_with_engine", from.tostring());
 	if (rail) {
 		foreach (v in ids) if (!GSEngine.HasPowerOnRail(to, GSRail.GetRailType(GSVehicle.GetLocation(v)))) return D4_TruckFail("engine_wrong_rail_type", v.tostring());
@@ -194,7 +199,7 @@ function D4_ReplaceEngine(company_id, params) {
 	local result = { from_name = GSEngine.GetName(from), to_name = GSEngine.GetName(to), vehicle_ids = ids, cost = cost, sent = [], not_sent = [], replacing = false };
 	if (request.dry_run) return { ok = true, payload = result };
 	if (!D4_EnsureCompanyFunds(company_id, cost)) return D4_TruckFail("insufficient_funds", cost.tostring());
-	if (!GSGroup.SetAutoReplace(GSGroup.GROUP_ALL, from, to)) return D4_TruckFail("autoreplace_refused", GSError.GetLastErrorString());
+	if (!GSGroup.SetAutoReplace(group, from, to)) return D4_TruckFail("autoreplace_refused", GSError.GetLastErrorString());
 	result.replacing = true;
 	if (!(D4_Has(params, "send_to_depot") ? params.send_to_depot : !rail)) return { ok = true, payload = result };
 	foreach (v in ids) {

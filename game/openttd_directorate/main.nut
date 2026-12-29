@@ -25,6 +25,7 @@ require("route_finder.nut");
 require("orders.nut");
 require("map_report.nut");
 require("track_signals.nut");
+require("groups.nut");
 require("bridge.nut");
 
 class OpenTTDDirectorate extends GSController {
