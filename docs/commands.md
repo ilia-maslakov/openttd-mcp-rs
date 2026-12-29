@@ -116,6 +116,16 @@ All but `list_groups` only check unless `dry_run` is `false`. Each purchase has 
 - `move_to_group` `{ vehicle_ids, group_id, dry_run? }`: moves up to 64 vehicles; a `group_id` of -1 takes them out of any group. Vehicles moved out of the group of their purchase no longer appear under its `launch_id`.
 - `delete_group` `{ group_id, dry_run? }`: only an empty group without subgroups.
 
+## Taking things down
+
+All only check unless `dry_run` is `false`, and all are refused for what the company does not own. Whether a road, depot, or bridge is still needed by a route is not checked.
+
+- `remove_signal` `{ x, y, from_x?, from_y?, dry_run? }`: the signals of one tile, or only the one for trains that come from the neighbouring tile `from_x`, `from_y`.
+- `remove_road` `{ x, y, steps?, dry_run? }`: whole road tiles, one or along moves such as `[["x+", 5]]`. Town roads, crossings, stops, and bridges stay.
+- `remove_road_stop` `{ x, y, dry_run? }`: one bus or truck stop of a station. The last one is refused with `station_in_use` while vehicles have the station in their orders.
+- `remove_depot` `{ x, y, dry_run? }`: a rail, road, or ship depot without vehicles inside.
+- `remove_bridge` `{ x, y, dry_run? }`: a bridge or tunnel, named by either end.
+
 ## Reports and estimates
 
 These never change the game.
