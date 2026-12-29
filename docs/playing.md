@@ -14,6 +14,7 @@ What an agent should know before it builds. Most of it was learned the hard way.
 - `launch_*` and `clone_vehicle` need a new `launch_id` for each purchase. The same one again returns the vehicles already bought.
 - Do not remove or sell what you did not build unless the person asks for it.
 - `rcon` with `save NAME` makes a copy to go back to. Take one before large changes.
+- `try_on_copy` runs commands on a hidden copy of the game and tells whether the trains still get through; with `compare: true` also how they do without the change. Use it before you touch busy track.
 - When a command times out, look at the result before you repeat it. The game may be paused: `rcon` `getdate` twice tells.
 
 ## Making money

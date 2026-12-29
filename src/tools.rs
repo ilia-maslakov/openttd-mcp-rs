@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 use serde_json::{json, Map, Value};
 
 use crate::client::Client;
+use crate::copy;
 use crate::error::{Error, Result};
 use crate::help;
 
@@ -68,6 +69,10 @@ pub fn call(client: &Client, name: &str, arguments: Value) -> Result<Outcome> {
             client.chat(text(&input, "message"))?;
             let note = "OpenTTD does not confirm chat messages, so this tool cannot report success.";
             Answer { correlation_id: "admin-chat-unacknowledged".to_owned(), ok: false, payload: json!({ "correlated": false, "note": note }) }
+        }
+        "try_on_copy" => {
+            let (ok, payload) = copy::try_on_copy(client, &input)?;
+            Answer { correlation_id: "copy".to_owned(), ok, payload }
         }
         "rcon" => {
             let command = text(&input, "command");

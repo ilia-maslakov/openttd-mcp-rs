@@ -72,10 +72,11 @@ fn run() -> Result<(), String> {
     }
 
     /* Later sources win. */
-    let mut vars = folders.map(|folders| folders.connection()).unwrap_or_default();
+    let mut vars = folders.as_ref().map(Folders::connection).unwrap_or_default();
     vars.extend(options.file_vars);
     vars.extend(env::vars_os().filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?))).filter(|(_, value)| !value.is_empty()));
-    let config = Config::from_vars(&vars).map_err(|error| error.to_string())?;
+    let mut config = Config::from_vars(&vars).map_err(|error| error.to_string())?;
+    config.folders = folders;
     if options.command.is_some() {
         return print(&setup::check(config)?);
     }

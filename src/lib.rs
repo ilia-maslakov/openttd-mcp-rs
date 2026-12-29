@@ -6,6 +6,7 @@
 pub mod client;
 pub mod codec;
 pub mod config;
+pub mod copy;
 pub mod error;
 pub mod help;
 pub mod mcp;

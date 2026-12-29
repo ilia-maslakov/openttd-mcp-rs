@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 use openttd_mcp::client::Client;
 use openttd_mcp::config::Config;
+use openttd_mcp::setup::Folders;
+use openttd_mcp::tools;
 use serde_json::json;
 
 const PASSWORD: &str = "engine-test";
@@ -70,7 +72,10 @@ impl Game {
             ("OPENTTD_RECONNECT", "false".to_owned()),
             ("OPENTTD_REQUEST_TIMEOUT_MS", "10000".to_owned()),
         ];
-        Client::new(Config::from_vars(&vars.into_iter().map(|(key, value)| (key.to_owned(), value)).collect()).unwrap())
+        let mut config = Config::from_vars(&vars.into_iter().map(|(key, value)| (key.to_owned(), value)).collect()).unwrap();
+        config.program = std::env::var_os("OPENTTD_BIN").map(PathBuf::from);
+        config.folders = Some(Folders::one(&self.folder));
+        Client::new(config)
     }
 
     fn log(&self) -> String {
@@ -125,4 +130,12 @@ fn the_game_loads_the_script_and_every_command_answers() {
     assert_eq!(reply.payload["error"]["code"], "unknown_command");
     let log = game.log();
     assert!(!log.contains("Your script made an error"), "{log}");
+
+    let call = |commands: serde_json::Value| tools::call(&client, "try_on_copy", json!({ "company_id": 0, "commands": commands, "seconds": 0 }));
+    let outcome = call(json!([])).unwrap();
+    assert!(!outcome.is_error && outcome.text.contains("\"all_done\":true") && outcome.text.contains("moving_percent"), "{}", outcome.text);
+    let outcome = call(json!([{ "command": "find_no_such_thing" }, { "command": "list_docks" }])).unwrap();
+    assert!(outcome.is_error && outcome.text.contains("unknown_command") && !outcome.text.contains("list_docks"), "{}", outcome.text);
+    let left = fs::read_dir(game.folder.join("save")).unwrap().filter(|entry| entry.as_ref().unwrap().file_name().to_string_lossy().starts_with("openttd-mcp-copy")).count();
+    assert_eq!(left, 0);
 }

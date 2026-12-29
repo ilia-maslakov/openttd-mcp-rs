@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::hash::{BuildHasher, Hasher};
 use std::io;
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -96,6 +97,27 @@ fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
     lines.join("\n") + "\n"
 }
 
+/// The person's settings, changed so that a second game can run beside the first, unseen.
+pub(crate) fn copy_settings(text: &str, admin_port: u16, port: u16, password: &str) -> String {
+    let (admin_port, port) = (admin_port.to_string(), port.to_string());
+    let changes = [
+        ("server_admin_port", admin_port.as_str()),
+        ("server_port", &port),
+        ("server_game_type", "local"),
+        ("allow_insecure_admin_login", "true"),
+        ("admin_password", password),
+        ("min_active_clients", "0"),
+        ("pause_on_join", "false"),
+        ("autoclean_companies", "false"),
+    ];
+    let text = changes.iter().fold(text.to_owned(), |text, (key, value)| ini_set(&text, "network", key, value));
+    ini_set(&text, "gui", "autosave_interval", "0")
+}
+
+pub(crate) fn free_port() -> io::Result<u16> {
+    Ok(TcpListener::bind("127.0.0.1:0")?.local_addr()?.port())
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Installed {
     New,
@@ -166,7 +188,7 @@ fn configure(folders: &Folders) -> Result<Vec<String>, String> {
 }
 
 /// The keys of a `RandomState` come from the operating system's random numbers.
-fn random_password() -> String {
+pub(crate) fn random_password() -> String {
     let mut password = String::new();
     for part in 0..2 {
         let mut hasher = RandomState::new().build_hasher();
@@ -264,6 +286,14 @@ mod tests {
         assert_eq!(ini_set(text, "network", "port", "2"), text.replace("port = 1", "port = 2"));
         assert_eq!(ini_set(text, "gui", "y", "3"), text.replace("[gui]\n", "[gui]\ny = 3\n"));
         assert_eq!(ini_get(&ini_set("", "network", "a", "b"), "network", "a").unwrap(), "b");
+    }
+
+    #[test]
+    fn a_copy_gets_its_own_ports_and_keeps_the_rest() {
+        let text = copy_settings("[network]\nserver_port = 3979\nserver_name = Mine\n[gui]\nautosave_interval = 10\n", 5000, 5001, "abc");
+        let get = |section: &str, key: &str| ini_get(&text, section, key).unwrap_or_default();
+        assert_eq!(["server_port", "server_admin_port", "server_name", "admin_password", "server_game_type"].map(|key| get("network", key)), ["5001", "5000", "Mine", "abc", "local"]);
+        assert_eq!(get("gui", "autosave_interval"), "0");
     }
 
     #[test]

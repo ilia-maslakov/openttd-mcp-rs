@@ -92,6 +92,10 @@ impl Client {
         Self { shared: Arc::new(Shared { config, state: Mutex::new(state), changed: Condvar::new() }) }
     }
 
+    pub fn config(&self) -> &Config {
+        &self.shared.config
+    }
+
     /// Sends a request to the GameScript and waits for its answer.
     pub fn request(&self, op: &str, payload: Value) -> Result<Reply> {
         let config = &self.shared.config;

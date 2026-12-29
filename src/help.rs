@@ -12,6 +12,7 @@ Nearly everything goes through the tool `execute`, which takes one of 83 command
 Rules that matter most:
 - Look first: the status, list, and rank commands never change the game.
 - Where a command takes dry_run, try it with true, then act with false. Without it most commands only check.
+- Before you change busy track, run the commands with `try_on_copy` and see whether the trains still get through.
 - Give each purchase a new launch_id. Repeating one never buys twice.
 - Do not remove or sell what you did not build unless the person asks.
 - `ok: false` comes with an error code and detail. Read them before you try again.";

@@ -20,6 +20,8 @@ AI agent  <-- MCP, stdio -->  openttd-mcp  <-- admin port -->  OpenTTD + GameScr
 
 Commands that build, buy, or remove take `dry_run`, and most only check and tell the price unless it is `false`. Launches have an id, so a repeated call never buys twice. All 83 commands are in [docs/commands.md](docs/commands.md).
 
+Before it touches a busy line, the agent can try the change on a hidden copy of your game with the tool `try_on_copy`, and see whether the trains still get through. For this the server has to find the OpenTTD program: when `openttd` is not on the search path, set the variable `OPENTTD_BIN` to its full path.
+
 An agent needs no prior knowledge: the tool `help` lists the commands, explains each one, and has [a guide to playing well](docs/playing.md).
 
 ## Install
@@ -74,6 +76,6 @@ OPENTTD_BIN=/path/to/openttd cargo test --test engine -- --ignored # in a real, 
 
 ## Where it comes from
 
-This is a rewrite of the server of [OpenTTD Directorate MCP](https://github.com/OVER99K/openttd-directorate-mcp) by Nicolette. The GameScript comes from there as well, with many more commands; it keeps its name, so that saved games go on working. The eight tools and their input are the same, so this server can take the place of the original.
+This is a rewrite of the server of [OpenTTD Directorate MCP](https://github.com/OVER99K/openttd-directorate-mcp) by Nicolette. The GameScript comes from there as well, with many more commands; it keeps its name, so that saved games go on working. Its eight tools and their input are still here, so this server can take the place of the original.
 
 Both are under the [MIT licence](LICENSE). OpenTTD is not included and is under the GPL-2.0.

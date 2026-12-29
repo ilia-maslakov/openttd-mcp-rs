@@ -211,7 +211,7 @@ fn an_mcp_session() {
     assert!(by_id(1)["result"]["instructions"].as_str().unwrap().contains("help"));
     assert_eq!(by_id(7)["result"]["protocolVersion"], "2025-11-25");
     let names: Vec<_> = by_id(2)["result"]["tools"].as_array().unwrap().iter().map(|tool| tool["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["help", "observe", "plan", "apply", "commission", "verify", "execute", "chat", "rcon"]);
+    assert_eq!(names, ["help", "observe", "plan", "apply", "commission", "verify", "execute", "try_on_copy", "chat", "rcon"]);
     assert_eq!(by_id(3)["result"]["isError"], false);
     assert_eq!(by_id(4)["result"]["isError"], true);
     assert_eq!(by_id(5)["error"]["code"], -32601);

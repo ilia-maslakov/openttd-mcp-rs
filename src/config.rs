@@ -2,9 +2,11 @@
 //! and the password, from the settings of the game itself.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::error::{Error, Result};
+use crate::setup::Folders;
 
 #[derive(Clone)]
 pub struct Config {
@@ -25,6 +27,9 @@ pub struct Config {
     pub reconnect_attempts: u32,
     pub reconnect_initial: Duration,
     pub reconnect_max: Duration,
+    /// The OpenTTD program and the folders of the running game, for trying things on a copy.
+    pub program: Option<PathBuf>,
+    pub folders: Option<Folders>,
 }
 
 /// The password never shows up in logs.
@@ -79,6 +84,8 @@ impl Config {
             reconnect_attempts: if reconnect { attempts } else { 0 },
             reconnect_initial: millis("OPENTTD_RECONNECT_INITIAL_DELAY_MS", 500, 10, 60_000)?,
             reconnect_max: millis("OPENTTD_RECONNECT_MAX_DELAY_MS", 10_000, 10, 300_000)?,
+            program: vars.get("OPENTTD_BIN").filter(|value| !value.is_empty()).map(PathBuf::from),
+            folders: None,
         })
     }
 }

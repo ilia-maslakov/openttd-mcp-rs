@@ -337,6 +337,116 @@
     }
   },
   {
+    "name": "try_on_copy",
+    "description": "Try commands on a hidden copy of the running game before they touch the real one. Saves the game, loads the save in a second OpenTTD, runs the commands there in order, lets it run for some seconds, and reports the answers and how many trains move, wait, or lock each other. The copy is thrown away. Give dry_run: false in the params, since nothing real changes. Use it before new signals, junctions, or routes. It takes a few seconds longer than the time asked for, on a large map more.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "company_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254
+        },
+        "commands": {
+          "description": "As for execute, run in order until one is refused. An empty list only watches the traffic.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/properties/commands/items/properties/params/additionalProperties"
+                      },
+                      "maxItems": 128
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "$ref": "#/properties/commands/items/properties/params/additionalProperties"
+                      }
+                    }
+                  ]
+                },
+                "default": {}
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 64
+        },
+        "after": {
+          "description": "Commands to run once the time is over, such as a status command.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/properties/commands/items/properties/params/additionalProperties"
+                },
+                "default": {}
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 16,
+          "default": []
+        },
+        "seconds": {
+          "description": "How long the copy runs after the commands. A game day takes about two seconds.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240,
+          "default": 30
+        },
+        "compare": {
+          "description": "Also run an unchanged copy beside it, to see what difference the commands make.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "company_id",
+        "commands"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "chat",
     "description": "Send a chat message to the players. The game never confirms it, so the result is always marked as not ok.",
     "inputSchema": {
