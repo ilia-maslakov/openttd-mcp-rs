@@ -339,25 +339,47 @@ function D4_PlatformLength(tiles) {
 	return GSRail.GetRailTracks(min) == GSRail.RAILTRACK_NE_SW ? D4_FromTile(max).x - D4_FromTile(min).x + 1 : D4_FromTile(max).y - D4_FromTile(min).y + 1;
 }
 
-/* Every station whose line touches the given one, directly or through a third. */
-function D4_NetworkStations(company_id, stations, station_id) {
-	local reach = {};
-	foreach (station in stations) reach[station.station_id] <- D4_RailReach(company_id, D4_StationStarts(station.tiles));
-	if (!(station_id in reach)) return null;
-	local members = {};
-	members[station_id] <- true;
-	local queue = [station_id];
-	for (local head = 0; head < queue.len(); head++) foreach (station in stations) {
-		if (station.station_id in members) continue;
-		foreach (tile, distance in reach[station.station_id]) {
-			if (!(tile in reach[queue[head]])) continue;
-			members[station.station_id] <- true;
-			queue.append(station.station_id);
-			break;
+/* All own tiles that track joins to the given ones, whichever way trains may run there. */
+function D4_RailComponent(company_id, tiles) {
+	local width = GSMap.GetMapSizeX();
+	local out = {};
+	local queue = [];
+	foreach (tile in tiles) queue.append(tile);
+	for (local head = 0; head < queue.len(); head++) {
+		local tile = queue[head];
+		if (tile in out) continue;
+		out[tile] <- true;
+		local ahead = [1, -1, width, -width];
+		if (D4_IsOwnRailSpan(tile, company_id)) {
+			local other = GSBridge.IsBridgeTile(tile) ? GSBridge.GetOtherBridgeEnd(tile) : GSTunnel.GetOtherTunnelEnd(tile);
+			queue.append(other);
+			local span = tile - other;
+			ahead = [abs(span) < width ? (span > 0 ? 1 : -1) : (span > 0 ? width : -width)];
+		} else if (GSRail.IsRailDepotTile(tile)) ahead = [GSRail.GetRailDepotFrontTile(tile) - tile];
+		foreach (move in ahead) {
+			local next = tile + move;
+			if (next in out || !GSMap.IsValidTile(next)) continue;
+			/* Both have to reach the edge between them. */
+			if (D4_IsOwnTrack(tile, company_id) && !D4_IsOwnRailSpan(tile, company_id) && !GSRail.IsRailDepotTile(tile) && !D4_CanEnterTrack(next, tile, company_id)) continue;
+			if (D4_IsOwnRailSpan(next, company_id)) {
+				local other = GSBridge.IsBridgeTile(next) ? GSBridge.GetOtherBridgeEnd(next) : GSTunnel.GetOtherTunnelEnd(next);
+				local span = other - next;
+				if ((abs(span) < width ? (span > 0 ? 1 : -1) : (span > 0 ? width : -width)) == move) queue.append(next);
+			} else if (GSRail.IsRailDepotTile(next)) {
+				if (GSTile.GetOwner(next) == company_id && GSRail.GetRailDepotFrontTile(next) == tile) queue.append(next);
+			} else if (D4_CanEnterTrack(tile, next, company_id)) queue.append(next);
 		}
 	}
+	return out;
+}
+
+/* Every station whose line touches the given one, directly or through a third. */
+function D4_NetworkStations(company_id, stations, station_id) {
+	local component = null;
+	foreach (station in stations) if (station.station_id == station_id) component = D4_RailComponent(company_id, station.tiles);
+	if (component == null) return null;
 	local out = [];
-	foreach (station in stations) if (station.station_id in members) out.append(station);
+	foreach (station in stations) foreach (tile in station.tiles) if (tile in component) { out.append(station); break; }
 	return out;
 }
 
@@ -413,8 +435,14 @@ function D4_ProtectLine(company_id, params) {
 function D4_SharedTrack(company_id, stations, source, destination) {
 	local own = D4_RailReach(company_id, D4_StationStarts(source.tiles));
 	local shared = [];
-	foreach (station in stations) {
+	foreach (station in D4_NetworkStations(company_id, stations, source.station_id)) {
 		if (station.station_id == source.station_id || station.station_id == destination.station_id) continue;
+		local met = null;
+		foreach (tile in station.tiles) if (tile in own) { met = tile; break; }
+		if (met != null) {
+			shared.append({ station_id = station.station_id, name = GSBaseStation.GetName(station.station_id), location = D4_FromTile(met) });
+			continue;
+		}
 		foreach (tile, distance in D4_RailReach(company_id, D4_StationStarts(station.tiles))) {
 			if (!(tile in own)) continue;
 			shared.append({ station_id = station.station_id, name = GSBaseStation.GetName(station.station_id), location = D4_FromTile(tile) });
