@@ -32,6 +32,7 @@ require("rail_depot.nut");
 require("coverage.nut");
 require("traffic.nut");
 require("waypoints.nut");
+require("rail_route.nut");
 require("bridge.nut");
 
 class OpenTTDDirectorate extends GSController {
