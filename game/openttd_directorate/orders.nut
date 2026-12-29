@@ -15,6 +15,19 @@ function D4_ModeName(modes, mask, flags) {
 	return "default";
 }
 
+function D4_ModeOf(modes, value) {
+	foreach (name, known in modes) if (known == value) return name;
+	return "other";
+}
+
+function D4_OrderConditions() {
+	return { always = GSOrder.OC_UNCONDITIONALLY, load_percentage = GSOrder.OC_LOAD_PERCENTAGE, reliability = GSOrder.OC_RELIABILITY, max_speed = GSOrder.OC_MAX_SPEED, age = GSOrder.OC_AGE, remaining_lifetime = GSOrder.OC_REMAINING_LIFETIME, requires_service = GSOrder.OC_REQUIRES_SERVICE };
+}
+
+function D4_OrderCompares() {
+	return { equals = GSOrder.CF_EQUALS, not_equals = GSOrder.CF_NOT_EQUALS, less_than = GSOrder.CF_LESS_THAN, less_equals = GSOrder.CF_LESS_EQUALS, more_than = GSOrder.CF_MORE_THAN, more_equals = GSOrder.CF_MORE_EQUALS, is_true = GSOrder.CF_IS_TRUE, is_false = GSOrder.CF_IS_FALSE };
+}
+
 function D4_SharingIds(v) {
 	local out = [];
 	local list = GSVehicleList_SharedOrders(v);
@@ -47,8 +60,19 @@ function D4_DescribeOrders(v) {
 			row.station <- known ? GSBaseStation.GetName(id) : "gone";
 			row.load <- D4_ModeName(D4_LoadModes(), GSOrder.OF_FULL_LOAD_ANY | GSOrder.OF_NO_LOAD, flags);
 			row.unload <- D4_ModeName(D4_UnloadModes(), GSOrder.OF_UNLOAD | GSOrder.OF_TRANSFER | GSOrder.OF_NO_UNLOAD, flags);
+		} else if (GSOrder.IsGotoWaypointOrder(v, i)) {
+			local id = GSWaypoint.GetWaypointID(GSOrder.GetOrderDestination(v, i));
+			row.kind <- "waypoint";
+			row.waypoint_id <- GSWaypoint.IsValidWaypoint(id) ? id : null;
+			row.waypoint <- GSWaypoint.IsValidWaypoint(id) ? GSBaseStation.GetName(id) : "gone";
 		} else if (GSOrder.IsGotoDepotOrder(v, i)) row.kind <- "depot";
-		else row.kind <- GSOrder.IsConditionalOrder(v, i) ? "conditional" : "other";
+		else if (GSOrder.IsConditionalOrder(v, i)) {
+			row.kind <- "condition";
+			row["if"] <- D4_ModeOf(D4_OrderConditions(), GSOrder.GetOrderCondition(v, i));
+			row.compare <- D4_ModeOf(D4_OrderCompares(), GSOrder.GetOrderCompareFunction(v, i));
+			row.value <- GSOrder.GetOrderCompareValue(v, i);
+			row.jump_to <- GSOrder.GetOrderJumpTo(v, i);
+		} else row.kind <- "other";
 		rows.append(row);
 	}
 	return rows;
@@ -67,6 +91,52 @@ function D4_GetOrders(company_id, params) {
 	return { ok = true, payload = { vehicle_id = v, name = GSVehicle.GetName(v), orders = D4_DescribeOrders(v), shared_by = sharing.len(), shared_with = sharing.len() > 64 ? sharing.slice(0, 64) : sharing } };
 }
 
+/* Trains pass a waypoint without stopping. */
+function D4_ParseWaypointStop(company_id, v, stop) {
+	foreach (key, value in stop) if (key != "waypoint_id") return D4_TruckFail("invalid_field", key);
+	local id = stop.waypoint_id;
+	if (GSVehicle.GetVehicleType(v) != GSVehicle.VT_RAIL) return D4_TruckFail("vehicle_type_not_supported", "waypoints are for trains");
+	if (typeof id != "integer" || !GSWaypoint.IsValidWaypoint(id) || !GSWaypoint.HasWaypointType(id, GSWaypoint.WAYPOINT_RAIL)) return D4_TruckFail("waypoint_not_found", id == null ? "" : id.tostring());
+	local tile = GSBaseStation.GetLocation(id);
+	if (GSTile.GetOwner(tile) != company_id) return D4_TruckFail("waypoint_not_found", id.tostring());
+	return { ok = true, stop = { waypoint_id = id, tiles = [tile], flags = GSOrder.OF_NON_STOP_INTERMEDIATE | GSOrder.OF_NON_STOP_DESTINATION } };
+}
+
+/* A jump to another entry of the same list, taken when the comparison holds. */
+function D4_ParseCondition(stop, count) {
+	foreach (key, value in stop) if (key != "if" && key != "compare" && key != "value" && key != "jump_to") return D4_TruckFail("invalid_field", key);
+	local conditions = D4_OrderConditions();
+	local compares = D4_OrderCompares();
+	if (typeof stop["if"] != "string" || !(stop["if"] in conditions)) return D4_TruckFail("invalid_condition", "always, load_percentage, reliability, max_speed, age, remaining_lifetime, or requires_service");
+	if (!D4_Has(stop, "jump_to") || typeof stop.jump_to != "integer" || stop.jump_to < 0 || stop.jump_to >= count) return D4_TruckFail("invalid_jump", "0.." + (count - 1));
+	local out = { condition = conditions[stop["if"]], compare = null, value = 0, jump_to = stop.jump_to };
+	if (stop["if"] != "always") {
+		if (!D4_Has(stop, "compare") || typeof stop.compare != "string" || !(stop.compare in compares)) return D4_TruckFail("invalid_compare", "equals, not_equals, less_than, less_equals, more_than, more_equals, is_true, or is_false");
+		out.compare = compares[stop.compare];
+		if (D4_Has(stop, "value")) {
+			if (typeof stop.value != "integer") return D4_TruckFail("invalid_value", "integer required");
+			out.value = stop.value;
+		}
+	}
+	return { ok = true, stop = out };
+}
+
+function D4_AppendStop(v, stop, first) {
+	if (!D4_Has(stop, "condition")) return GSOrder.AppendOrder(v, stop.tiles[0], stop.flags);
+	/* The jump goes to an entry of the new list, which stands behind the old one for now. A
+	 * later entry does not exist yet, so D4_AimJumps sets the target at the end. */
+	if (!GSOrder.AppendConditionalOrder(v, first)) return false;
+	local at = GSOrder.GetOrderCount(v) - 1;
+	if (!GSOrder.SetOrderCondition(v, at, stop.condition)) return false;
+	if (stop.compare == null) return true;
+	return GSOrder.SetOrderCompareFunction(v, at, stop.compare) && GSOrder.SetOrderCompareValue(v, at, stop.value);
+}
+
+function D4_AimJumps(v, stops, first) {
+	foreach (i, stop in stops) if (D4_Has(stop, "condition") && !GSOrder.SetOrderJumpTo(v, first + i, first + stop.jump_to)) return false;
+	return true;
+}
+
 /* Checks the wanted stops and turns them into tiles and flags. */
 function D4_ParseStops(company_id, v, stops) {
 	if (stops.len() < 2 || stops.len() > D4_ORDER_MAX_STOPS) return D4_TruckFail("invalid_stops", "2.." + D4_ORDER_MAX_STOPS);
@@ -77,6 +147,12 @@ function D4_ParseStops(company_id, v, stops) {
 	local out = [];
 	foreach (stop in stops) {
 		if (!D4_IsTable(stop)) return D4_TruckFail("invalid_stops", "expected { station_id, load?, unload? }");
+		if (D4_Has(stop, "waypoint_id") || D4_Has(stop, "if")) {
+			local special = D4_Has(stop, "if") ? D4_ParseCondition(stop, stops.len()) : D4_ParseWaypointStop(company_id, v, stop);
+			if (!special.ok) return special;
+			out.append(special.stop);
+			continue;
+		}
 		foreach (key, value in stop) if (key != "station_id" && key != "load" && key != "unload") return D4_TruckFail("invalid_field", key);
 		if (!D4_Has(stop, "station_id") || typeof stop.station_id != "integer") return D4_TruckFail("missing_field", "station_id");
 		local id = stop.station_id;
@@ -103,20 +179,25 @@ function D4_ParseStops(company_id, v, stops) {
 		}
 		out.append({ station_id = id, tiles = tiles, flags = flags });
 	}
-	for (local i = 1; i < out.len(); i++) if (out[i].station_id == out[i - 1].station_id) return D4_TruckFail("same_station", out[i].station_id.tostring());
+	local calls = [];
+	foreach (stop in out) if (D4_Has(stop, "station_id")) calls.append(stop);
+	if (calls.len() < 2) return D4_TruckFail("invalid_stops", "two stations required");
+	for (local i = 1; i < out.len(); i++) if (D4_Has(out[i], "station_id") && D4_Has(out[i - 1], "station_id") && out[i].station_id == out[i - 1].station_id) return D4_TruckFail("same_station", out[i].station_id.tostring());
 	if (kind == GSVehicle.VT_RAIL) {
-		local reached = D4_RailReach(company_id, D4_StationStarts(out[0].tiles));
+		local reached = D4_RailReach(company_id, D4_StationStarts(calls[0].tiles));
 		foreach (stop in out) {
-			local connected = stop.station_id == out[0].station_id;
+			if (D4_Has(stop, "condition")) continue;
+			local id = D4_Has(stop, "station_id") ? stop.station_id : stop.waypoint_id;
+			local connected = id == calls[0].station_id;
 			foreach (tile in stop.tiles) if (tile in reached) connected = true;
-			if (!connected) return D4_TruckFail("stations_not_connected", out[0].station_id + ":" + stop.station_id);
+			if (!connected) return D4_TruckFail("stations_not_connected", calls[0].station_id + ":" + id);
 		}
 	} else if (kind == GSVehicle.VT_ROAD) {
 		if (!D4_SelectRoadType()) return D4_TruckFail("road_type_unavailable", "");
 		local groups = [];
-		foreach (stop in out) groups.append(D4_TileSet(stop.tiles));
-		local found = D4_RoadReach(company_id, out[0].tiles, groups).found;
-		foreach (i, hit in found) if (hit == null) return D4_TruckFail("stations_not_connected", out[0].station_id + ":" + out[i].station_id);
+		foreach (stop in calls) groups.append(D4_TileSet(stop.tiles));
+		local found = D4_RoadReach(company_id, calls[0].tiles, groups).found;
+		foreach (i, hit in found) if (hit == null) return D4_TruckFail("stations_not_connected", calls[0].station_id + ":" + calls[i].station_id);
 	}
 	return { ok = true, stops = out };
 }
@@ -159,7 +240,10 @@ function D4_SetOrders(company_id, params) {
 	if (has_stops) {
 		local old = GSOrder.GetOrderCount(v);
 		/* The new orders go in first, so a refusal leaves the old ones as they were. */
-		foreach (stop in wanted.stops) if (!GSOrder.AppendOrder(v, stop.tiles[0], stop.flags)) {
+		local complete = true;
+		foreach (stop in wanted.stops) if (complete) complete = D4_AppendStop(v, stop, old);
+		if (complete) complete = D4_AimJumps(v, wanted.stops, old);
+		if (!complete) {
 			local reason = GSError.GetLastErrorString();
 			while (GSOrder.GetOrderCount(v) > old) if (!GSOrder.RemoveOrder(v, old)) break;
 			return D4_TruckFail("append_order_failed", reason);
