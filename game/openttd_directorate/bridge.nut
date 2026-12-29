@@ -284,6 +284,8 @@ class DirectorateM4Bridge {
 			change_height = D4_ChangeHeight,
 			build_canal = D4_BuildCanal,
 			build_lock = D4_BuildLock,
+			list_industry_types = D4_ListIndustryTypes,
+			fund_industry = D4_FundIndustry,
 		};
 		if (payload.command in fleet_commands) return fleet_commands[payload.command](payload.company_id, D4_Has(payload, "params") && D4_IsTable(payload.params) ? payload.params : {});
 		return { ok = false, error = D4_Error("unknown_command", payload.command) };

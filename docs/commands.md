@@ -81,6 +81,8 @@ All only check unless `dry_run` is `false`.
 - `level_land` `{ x0, y0, x1, y1, dry_run? }`: brings the area to the height of the first corner, as dragging the level tool does. At most 400 tiles.
 - `change_height` `{ x, y, direction, corner?, dry_run? }`: one tile a step `up` or `down`, or only its `corner`: `n`, `e`, `s`, or `w`. The land around follows where a slope would get too steep.
 - `town_coverage` `{ town_id, min_houses?, limit? }`: how many house tiles of a town the company's bus stops and train stations reach, and the `sites` where new bus stops would reach the most others, ready for `build_road_stop`. A site must add `min_houses` (default 8). Never changes the game. At most 20 sites a call.
+- `list_industry_types` `{ cargo_label? }`: the kinds of industry, what each takes and makes, and the price to fund one.
+- `fund_industry` `{ industry_type, x?, y?, dry_run? }`: builds an industry with its northern corner at `x`, `y`. Without a place the game looks for one itself where `can_prospect` is true, which costs the money even if it finds none.
 
 ## Stations and orders
 
