@@ -65,6 +65,8 @@ Commands with `dry_run` only check and tell the cost unless it is `false`.
 
 - `build_dock` `{ x, y, dry_run? }`: a dock on a coast slope.
 - `build_ship_depot` `{ x, y, axis, dry_run? }`: a ship depot on two water tiles; `axis` is `x` or `y`.
+- `build_canal` `{ x0, y0, x1, y1, dry_run? }`: canals on the flat, free tiles of an area. Water that is there already stays.
+- `build_lock` `{ x, y, dry_run? }`: a lock on the middle tile of a slope, with a flat tile before and behind it.
 - `launch_ships` `{ launch_id, cargo_label, count, source_industry_id | source_station_id, destination_station_id, depot_tile?, dry_run? }`: full load at the source, unload at the destination. The water route itself is not checked.
 - `ship_status` `{ launch_id? }`: the same report as `truck_status`.
 
