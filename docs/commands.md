@@ -66,6 +66,8 @@ Commands with `dry_run` only check and tell the cost unless it is `false`.
 
 All only check unless `dry_run` is `false`.
 
+- `list_towns` `{ name?, limit?, offset? }`: towns by population, with the opinion they have of the company, what they made last month and how much of it was carried, and the company's stations nearby. At most 60 a call.
+- `town_action` `{ town_id, action, dry_run? }`: pays the town for `small_campaign`, `medium_campaign`, or `large_campaign` (better station ratings), `fund_buildings` (three months of growth), `build_statue`, `rebuild_roads` (blocks its roads for months), or `buy_rights`.
 - `plant_trees` `{ x0, y0, x1, y1, dry_run? }`: one tree on each bare tile of the area, which is what improves a town's opinion. At most 1200 tiles and 250 trees a call.
 - `demolish_houses` `{ x0, y0, x1, y1, dry_run? }`: takes down the houses inside the area; refused for more than two house tiles.
 - `level_land` `{ x0, y0, x1, y1, dry_run? }`: brings the area to the height of the first corner, as dragging the level tool does. At most 400 tiles.

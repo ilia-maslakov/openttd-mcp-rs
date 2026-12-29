@@ -266,6 +266,8 @@ class DirectorateM4Bridge {
 			nest_groups = D4_NestGroups,
 			move_to_group = D4_MoveToGroup,
 			delete_group = D4_DeleteGroup,
+			list_towns = D4_ListTowns,
+			town_action = D4_TownAction,
 		};
 		if (payload.command in fleet_commands) return fleet_commands[payload.command](payload.company_id, D4_Has(payload, "params") && D4_IsTable(payload.params) ? payload.params : {});
 		return { ok = false, error = D4_Error("unknown_command", payload.command) };
