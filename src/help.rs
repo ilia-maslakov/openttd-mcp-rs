@@ -7,7 +7,7 @@ const GUIDE: &str = include_str!("../docs/playing.md");
 pub const INSTRUCTIONS: &str = "\
 This server runs a transport company in a live OpenTTD game, often one that a person is playing too.
 
-Nearly everything goes through the tool `execute`, which takes one of 87 commands. Call `help` for the list, `help` with a command name for its params, and `help` with \"guide\" for how to play well. Read the guide before you build track or signals.
+Nearly everything goes through the tool `execute`, which takes one of 88 commands. Call `help` for the list, `help` with a command name for its params, and `help` with \"guide\" for how to play well. Read the guide before you build track or signals.
 
 Rules that matter most:
 - Look first: the status, list, and rank commands never change the game.
@@ -116,7 +116,7 @@ mod tests {
     fn the_list_names_every_command_once() {
         let names = command_names();
         let text = answer(None).unwrap();
-        assert!(names.len() >= 87);
+        assert!(names.len() >= 88);
         for name in &names {
             assert_eq!(text.matches(&format!("\n  {name} ")).count(), 1, "{name}");
         }

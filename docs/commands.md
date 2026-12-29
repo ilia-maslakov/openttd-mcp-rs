@@ -77,6 +77,7 @@ All only check unless `dry_run` is `false`.
 - `plant_trees` `{ x0, y0, x1, y1, dry_run? }`: one tree on each bare tile of the area, which is what improves a town's opinion. At most 1200 tiles and 250 trees a call.
 - `demolish_houses` `{ x0, y0, x1, y1, dry_run? }`: takes down the houses inside the area; refused for more than two house tiles.
 - `level_land` `{ x0, y0, x1, y1, dry_run? }`: brings the area to the height of the first corner, as dragging the level tool does. At most 400 tiles.
+- `change_height` `{ x, y, direction, corner?, dry_run? }`: one tile a step `up` or `down`, or only its `corner`: `n`, `e`, `s`, or `w`. The land around follows where a slope would get too steep.
 - `town_coverage` `{ town_id, min_houses?, limit? }`: how many house tiles of a town the company's bus stops and train stations reach, and the `sites` where new bus stops would reach the most others, ready for `build_road_stop`. A site must add `min_houses` (default 8). Never changes the game. At most 20 sites a call.
 
 ## Stations and orders
