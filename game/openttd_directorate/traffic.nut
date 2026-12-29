@@ -195,6 +195,6 @@ function D4_CheckSignals(company_id, params) {
 			if (nearest != null) rows.append({ signal = D4_Point(x, y), from = signal.from, blocks = D4_FromTile(nearest.tile), room_tiles = nearest.used / 16, train_tiles = (length + 15) / 16 });
 		}
 	}
-	rows.sort(function(a, b) { return b.room_tiles - a.room_tiles; });
+	rows.sort(function(a, b) { return a.room_tiles - b.room_tiles; });
 	return { ok = true, payload = { signals = checked, too_close = rows.len(), rows = rows.len() > 100 ? rows.slice(0, 100) : rows } };
 }
