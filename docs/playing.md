@@ -33,6 +33,7 @@ What an agent should know before it builds. Most of it was learned the hard way.
 - Never place a signal so that a waiting train blocks the exit of a station.
 - No links between tracks of opposite directions, except where trains turn round on purpose.
 - A platform must be as long as the train: a longer train loads very slowly.
+- After you place signals, run `check_signals` over the area: it finds those where a waiting train would stand across a junction.
 - Signals do not fit on tiles where tracks join or cross.
 
 ## When trains stand still

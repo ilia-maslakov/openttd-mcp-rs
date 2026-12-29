@@ -1,5 +1,6 @@
-/* Trains that stand and what holds them. */
+/* Trains that stand and what holds them, and signals that make trains stand in the way. */
 D4_TRAFFIC_MAX_TILES <- 80;
+D4_SIGNAL_CHECK_MAX_AREA <- 16384;
 
 /* Lengths are in sixteenths of a tile, as the game counts them. A corner piece is half as long
  * as a straight one. The steps lead to the next tile on, over a bridge or through a tunnel if
@@ -124,4 +125,76 @@ function D4_FindBlockedTrains(company_id, params) {
 	local ring = [];
 	foreach (i, yes in caught) ring.append(name(i));
 	return { ok = true, payload = { trains = trains.len(), moving = moving, waiting = waiting, deadlock = ring.len() > 0, caught = ring, waiting_trains = rows } };
+}
+
+/* Whether the tile has track that does not lead to the side a train leaves it by. A train that
+ * stands there keeps others from going a different way. */
+function D4_HasOtherWay(tile, leave) {
+	local width = GSMap.GetMapSizeX();
+	/* The sides that each piece joins. */
+	local pieces = { x = [1, -1], y = [width, -width], n = [-1, -width], s = [1, width], w = [1, -width], e = [-1, width] };
+	foreach (name, sides in pieces) if (D4_TrackNames(tile).find(name) != null && sides[0] != leave && sides[1] != leave) return true;
+	return false;
+}
+
+/* Signals where a waiting train reaches back over a place where others go another way. */
+function D4_CheckSignals(company_id, params) {
+	local request = D4_ParseRailRequest(company_id, params, { x0 = "integer", y0 = "integer", x1 = "integer", y1 = "integer", train_tiles = "integer" });
+	if (!request.ok) return request;
+	foreach (key in ["x0", "y0", "x1", "y1"]) if (!D4_Has(params, key)) return D4_TruckFail("missing_field", key);
+	if (!D4_IsPointOnMap(D4_Point(params.x0, params.y0)) || !D4_IsPointOnMap(D4_Point(params.x1, params.y1))) return D4_TruckFail("out_of_map", "");
+	if (params.x1 < params.x0 || params.y1 < params.y0) return D4_TruckFail("invalid_area", "x0 <= x1 and y0 <= y1 required");
+	if ((params.x1 - params.x0 + 1) * (params.y1 - params.y0 + 1) > D4_SIGNAL_CHECK_MAX_AREA) return D4_TruckFail("area_too_large", D4_SIGNAL_CHECK_MAX_AREA.tostring());
+	if (D4_Has(params, "train_tiles") && (params.train_tiles < 1 || params.train_tiles > 64)) return D4_TruckFail("invalid_train_tiles", "1..64");
+	local mode = GSCompanyMode(company_id);
+	if (!GSCompanyMode.IsValid()) return D4_TruckFail("invalid_company", company_id.tostring());
+	/* Each network has trains of its own length. */
+	local longest = {};
+	local list = GSVehicleList();
+	for (local v = list.Begin(); !list.IsEnd(); v = list.Next()) {
+		if (GSVehicle.GetVehicleType(v) != GSVehicle.VT_RAIL || !GSVehicle.IsPrimaryVehicle(v)) continue;
+		local type = GSEngine.GetRailType(GSVehicle.GetEngineType(v));
+		local length = GSVehicle.GetLength(v);
+		if (!(type in longest) || longest[type] < length) longest[type] <- length;
+	}
+	local width = GSMap.GetMapSizeX();
+	local behind = {};
+	behind["x-"] <- -1;
+	behind["x+"] <- 1;
+	behind["y-"] <- -width;
+	behind["y+"] <- width;
+	local checked = 0;
+	local rows = [];
+	for (local y = params.y0; y <= params.y1; y++) for (local x = params.x0; x <= params.x1; x++) {
+		local tile = GSMap.GetTileIndex(x, y);
+		if (!D4_IsOwnTrack(tile, company_id)) continue;
+		local signals = D4_TileSignals(tile);
+		if (signals.len() == 0) continue;
+		local type = GSRail.GetRailType(tile);
+		local length = D4_Has(params, "train_tiles") ? params.train_tiles * 16 : ((type in longest) ? longest[type] : 0);
+		foreach (signal in signals) {
+			checked++;
+			local move = behind[signal.from];
+			local queue = [{ tile = tile + move, move = move, before = move, used = 0 }];
+			local nearest = null;
+			local seen = {};
+			for (local head = 0; head < queue.len() && head < 64; head++) {
+				local at = queue[head];
+				if (at.used >= length || (at.tile + ":" + at.move) in seen) continue;
+				seen[at.tile + ":" + at.move] <- true;
+				local plain = D4_IsOwnTrack(at.tile, company_id);
+				if (!plain && !D4_IsOwnRailSpan(at.tile, company_id)) continue;
+				/* A platform or another signal that faces the same way ends the search. */
+				if (plain && GSRail.IsRailStationTile(at.tile)) continue;
+				if (plain && !D4_HasLoneTrack(at.tile) && D4_HasOtherWay(at.tile, -at.move)) {
+					if (nearest == null || at.used < nearest.used) nearest = at;
+					continue;
+				}
+				foreach (step in D4_TrackSteps(company_id, at.tile, at.move, at.before)) queue.append({ tile = step.tile, move = step.move, before = step.before, used = at.used + step.length });
+			}
+			if (nearest != null) rows.append({ signal = D4_Point(x, y), from = signal.from, blocks = D4_FromTile(nearest.tile), room_tiles = nearest.used / 16, train_tiles = (length + 15) / 16 });
+		}
+	}
+	rows.sort(function(a, b) { return b.room_tiles - a.room_tiles; });
+	return { ok = true, payload = { signals = checked, too_close = rows.len(), rows = rows.len() > 100 ? rows.slice(0, 100) : rows } };
 }
